@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Cache\Drivers;
 
-use App\Redis\RedisManager;
+use App\Redis\Redis;
 use App\Redis\RedisStore;
 use App\Contracts\CacheInterface;
 
 class RedisDriver extends RedisStore implements CacheInterface 
 {
     public function __construct(
-        RedisManager $redis
+        Redis $redis
     ) {
         parent::__construct(
             $redis->cache()

@@ -7,6 +7,11 @@ use App\Core\Application;
 use App\Core\Container;
 use App\Routing\UrlGenerator;
 
+/**
+ * -----------------------------------------
+ * Application helper
+ * -----------------------------------------
+ */
 if (!function_exists('app')) {
 
     function app(): Application
@@ -15,6 +20,11 @@ if (!function_exists('app')) {
     }
 }
 
+/**
+ * -----------------------------------------
+ * Container helper
+ * -----------------------------------------
+ */
 if (!function_exists('container')) {
 
     function container(): Container
@@ -23,6 +33,11 @@ if (!function_exists('container')) {
     }
 }
 
+/**
+ * -----------------------------------------
+ * Config helper
+ * -----------------------------------------
+ */
 if (!function_exists('config')) {
 
     function config(
@@ -39,7 +54,32 @@ if (!function_exists('config')) {
 
 /**
  * -----------------------------------------
- * Base project path
+ * Route url helper
+ * -----------------------------------------
+ */
+if (!function_exists('route')) {
+
+    /**
+     * Generate a URL from a named route.
+     */
+    function route(
+        string $name,
+        array $parameters = []
+    ): string {
+
+        return app()
+            ->container()
+            ->get(UrlGenerator::class)
+            ->route(
+                $name,
+                $parameters
+            );
+    }
+}
+
+/**
+ * -----------------------------------------
+ * Base path helper
  * -----------------------------------------
  */
 if (!function_exists('base_path')) {
@@ -66,31 +106,6 @@ if (!function_exists('storage_path')) {
 
         return base_path('storage') .
             ($path ? DIRECTORY_SEPARATOR . $path : '');
-    }
-}
-
-/**
- * -----------------------------------------
- * Route url helper
- * -----------------------------------------
- */
-if (!function_exists('route')) {
-
-    /**
-     * Generate a URL from a named route.
-     */
-    function route(
-        string $name,
-        array $parameters = []
-    ): string {
-
-        return app()
-            ->container()
-            ->get(UrlGenerator::class)
-            ->route(
-                $name,
-                $parameters
-            );
     }
 }
 

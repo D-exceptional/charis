@@ -21,6 +21,7 @@ class SessionServiceProvider extends ServiceProvider
             ->singleton(
                 SessionInterface::class,
                 function (Container $container) {
+                    
                     $driver = config('session.driver', 'file');
 
                     return match ($driver) {

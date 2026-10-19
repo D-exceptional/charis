@@ -8,5 +8,7 @@ interface JobInterface
 {
     public function handle(): void;
 
-    public function setPayload(array $data): void;
+    public function setPayload(
+        array $data
+    ): void;
 }

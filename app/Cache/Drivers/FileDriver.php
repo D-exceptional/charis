@@ -65,8 +65,10 @@ class FileDriver implements CacheInterface
     // =========================================
     // DELETE FILE CACHE DATA
     // =========================================
-    public function delete(string $key): bool
-    {
+    public function delete(
+        string $key
+    ): bool {
+        
         $file = $this->path . md5($key);
 
         return file_exists($file)

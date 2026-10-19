@@ -8,7 +8,7 @@ use Predis\Client;
 
 use InvalidArgumentException;
 
-class RedisManager
+class Redis
 {
     protected array $connections = [];
     

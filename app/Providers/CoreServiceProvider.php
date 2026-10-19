@@ -65,5 +65,13 @@ class CoreServiceProvider extends ServiceProvider
                 Kernel::class
             );
     }
+
+    /**
+     * Boot the core service.
+     */
+    public function boot(): void
+    {
+        // No core boot process is currently required.
+    }
 }
 

@@ -113,8 +113,10 @@ class Database
     // =========================================
     // RUN TRANSACTION
     // =========================================
-    protected function transaction(callable $callback)
-    {
+    protected function transaction(
+        callable $callback
+    ): mixed {
+        
         try {
 
             $this->beginTransaction();

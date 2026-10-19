@@ -13,7 +13,6 @@ class Request
     protected array $body = [];
     protected array $routeParams = [];
     protected ?array $user = null;
-
     protected string $method;
     protected string $uri;
 

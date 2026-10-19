@@ -20,6 +20,7 @@ class View
         string $key,
         mixed $value
     ): void {
+        
         $this->shared[$key] = $value;
     }
 

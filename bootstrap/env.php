@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+/**
+ * -----------------------------------------
+ * ENV helper
+ * -----------------------------------------
+ */
 if (!function_exists('env')) {
 
     function env(
