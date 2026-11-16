@@ -10,9 +10,9 @@ return [
 
         'host' => env('DB_HOST') ?? 'mysql',
 
-        'name' => env('DB_DATABASE') ?? 'shopcity',
+        'name' => env('DB_DATABASE') ?? '',
 
-        'user' => env('DB_USERNAME') ?? 'shopcity_user',
+        'user' => env('DB_USERNAME') ?? '',
 
         'pass' => env('DB_PASSWORD') ?? '',
 
