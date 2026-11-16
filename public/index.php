@@ -2,12 +2,21 @@
 
 declare(strict_types=1);
 
+// ------------------------------------
+// DEFINE ROOT PATH
+// ------------------------------------
 define(
     'BASE_PATH',
     dirname(__DIR__)
 );
 
-// Enable full error reporting (local development, change both to 0 on production)
+// ------------------------------------
+// ERROR REPORTING
+//
+// Enable error reporting:
+// Set the values to 1 for local development
+// Set the values to 0 for production
+// ------------------------------------
 ini_set('display_errors', '0');
 ini_set('display_startup_errors', '0');
 
