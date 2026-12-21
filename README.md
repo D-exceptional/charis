@@ -1,8 +1,8 @@
 # PHP Framework
 
-A lightweight PHP framework built from scratch, inspired by the architectural ideas behind modern frameworks such as Laravel.
+Charis is a lightweight PHP framework built from scratch, inspired by the architectural ideas behind modern frameworks such as Laravel.
 
-The project focuses on understanding and implementing the core building blocks of a web framework while keeping the architecture practical, modular, and lightweight.
+It heavily focuses on the implementation of the core building blocks of a web framework while keeping the architecture practical, modular, and lightweight.
 
 It has been used as the foundation for multiple web applications, including e-commerce, job-hunting, and portfolio projects.
 
