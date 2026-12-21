@@ -13,7 +13,7 @@ class ViewServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        container()
+        $this->container()
             ->singleton(
                 View::class
             );
@@ -21,13 +21,13 @@ class ViewServiceProvider extends ServiceProvider
     
     public function boot(): void
     {
-        $view = container()
+        $view = $this->container()
             ->get(View::class);
 
-        $session = container()
+        $session = $this->container()
             ->get(SessionInterface::class);
 
-        $cache = container()
+        $cache = $this->container()
             ->get(CacheInterface::class);
 
         // CSRF Token
@@ -36,10 +36,12 @@ class ViewServiceProvider extends ServiceProvider
         // -----------------------------------------
         // SHARE VIEW DATA GLOBALLY ACROSS APP
         // ----------------------------------------
+        $appData = $this->config()
+            ->get('app');
 
         // Global Shared Data
-        $view->share('appName', config('app.name'));
-        $view->share('appUrl', config('app.url'));
+        $view->share('appName', $appData['name']);
+        $view->share('appUrl', $appData['url']);
         $view->share('csrfToken', $csrfToken);
         // Additional shared data can be added here as needed
     }

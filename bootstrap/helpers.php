@@ -78,38 +78,6 @@ if (!function_exists('route')) {
 }
 
 /**
- * -----------------------------------------
- * Base path helper
- * -----------------------------------------
- */
-if (!function_exists('base_path')) {
-
-    function base_path(
-        string $path = ''
-    ): string {
-
-        return ROOT_PATH .
-            ($path ? DIRECTORY_SEPARATOR . $path : '');
-    }
-}
-
-/**
- * -----------------------------------------
- * Storage path helper
- * -----------------------------------------
- */
-if (!function_exists('storage_path')) {
-
-    function storage_path(
-        string $path = ''
-    ): string {
-
-        return base_path('storage') .
-            ($path ? DIRECTORY_SEPARATOR . $path : '');
-    }
-}
-
-/**
  * -----------------------------------------------
  * Generate asset url with optional versioning
  * -----------------------------------------------

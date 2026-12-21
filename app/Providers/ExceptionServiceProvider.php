@@ -17,18 +17,20 @@ class ExceptionServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->container()->singleton(
-            ExceptionHandler::class,
-            function (Container $container) {
+        $this->container()
+            ->singleton(
+                ExceptionHandler::class,
+                function (Container $container) {
 
-                return new ExceptionHandler(
-                    $container->get(Request::class),
-                    $container->get(Response::class),
-                    $container->get(ResponseEmitter::class),
-                    ROOT_PATH . '/storage/logs/application.log'
-                );
-            }
-        );
+                    return new ExceptionHandler(
+                        $this->app,
+                        $container->get(Request::class),
+                        $container->get(Response::class),
+                        $container->get(ResponseEmitter::class),
+                        BASE_PATH . '/storage/logs/application.log'
+                    );
+                }
+            );
     }
 
     /**
@@ -36,7 +38,7 @@ class ExceptionServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        container()
+        $this->container()
             ->get(ExceptionHandler::class);
     }
 }

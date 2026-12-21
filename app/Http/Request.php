@@ -12,20 +12,44 @@ class Request
     protected array $headers = [];
     protected array $body = [];
     protected array $routeParams = [];
+    protected array $attributes = [];
     protected ?array $user = null;
     protected string $method;
     protected string $uri;
 
-    public function __construct()
+    public function __construct(
+        ?array $server = null,
+        ?array $get = null,
+        ?array $post = null,
+        ?array $files = null,
+    ) {
+        $server = $server ?? $_SERVER;
+        $get = $get ?? $_GET;
+        $post = $post ?? $_POST;
+        $files = $files ?? $_FILES;
+
+        $this->method = strtoupper($server['REQUEST_METHOD'] ?? 'GET');
+
+        // Support _method override: <input name="_method" value="PUT">
+        if ($this->method === 'POST' && isset($post['_method'])) {
+            $this->method = strtoupper((string) $post['_method']);
+        }
+
+        $this->uri = $this->getUri($server);
+        $this->get = $get;
+        $this->post = $post;
+        $this->files = $files;
+        $this->headers = $this->parseHeaders($server);
+        $this->body = $this->parseBody($server, $post);
+        $this->user = null; // Set this later based on authentication logic   
+    }
+
+    /**
+     * Build Request from PHP globals.
+     */
+    public static function capture(): static
     {
-        $this->method  = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
-        $this->uri     = $this->getUri();
-        $this->get     = $_GET ?? [];
-        $this->post    = $_POST ?? [];
-        $this->files   = $_FILES ?? [];
-        $this->headers = $this->parseHeaders();
-        $this->body    = $this->parseBody();
-        $this->user    = null; // Set this later based on authentication logic     
+        return new static($_SERVER, $_GET, $_POST, $_FILES);
     }
 
     // =========================================
@@ -148,13 +172,35 @@ class Request
     }
 
     // =========================================
+    // ATTRIBUTES 
+    // =========================================
+    public function setAttribute(
+        string $key, 
+        mixed $value
+    ): void {
+        $this->attributes[$key] = $value;
+    }
+
+    public function getAttribute(
+        string $key, 
+        mixed $default = null
+    ): mixed {
+        return $this->attributes[$key] ?? $default;
+    }
+
+    public function attributes(): array
+    {
+        return $this->attributes;
+    }
+
+    // =========================================
     // USER CONTEXT 
     // =========================================
     public function setUser(
         array $user
     ): void {
-
         $this->user = $user;
+        $this->setAttribute('user', $user);
     }
 
     public function user(): ?array
@@ -165,9 +211,9 @@ class Request
     // =========================================
     // USEFUL ADDITIONAL METHODS
     // =========================================
-    public function ip(): string
+    public function ip(): string 
     {
-        return $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+        return $this->server['REMOTE_ADDR'] ?? '0.0.0.0';
     }
 
     public function bearerToken(): ?string
@@ -202,14 +248,19 @@ class Request
         return strtoupper($this->method()) === strtoupper($method);
     }
 
-    protected function getUri(): string
-    {
+    protected function getUri(
+        array $server
+    ): string {
         $uri = parse_url(
-            $_SERVER['REQUEST_URI'] ?? '/',
+            $server['REQUEST_URI'] ?? '/',
             PHP_URL_PATH
         );
 
-        $basePath = rtrim(config('app.url', ''), '/');
+        // Keep your basePath logic, but guard config() if it doesn't exist yet
+        $basePath = '';
+        if (function_exists('config')) {
+            $basePath = rtrim((string) config('app.url', ''), '/');
+        }
 
         if (
             $basePath !== '' &&
@@ -218,13 +269,15 @@ class Request
             $uri = substr($uri, strlen($basePath));
         }
 
-        $uri = '/' . trim($uri, '/');
+        $uri = '/' . trim((string) $uri, '/');
 
         return $uri === '//' ? '/' : $uri;
     }
 
-    protected function parseBody(): array
-    {
+    protected function parseBody(
+        array $server, 
+        array $post
+    ): array {
         $method = $this->method();
 
         // =========================================
@@ -233,7 +286,7 @@ class Request
         if ($method === 'GET') {
 
             parse_str(
-                $_SERVER['QUERY_STRING'] ?? '',
+                $server['QUERY_STRING'] ?? '',
                 $query
             );
 
@@ -243,7 +296,7 @@ class Request
         // =========================================
         // CONTENT TYPE
         // =========================================
-        $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
+        $contentType = $server['CONTENT_TYPE'] ?? '';
 
         // Remove charset if present
         $contentType = trim(
@@ -282,7 +335,7 @@ class Request
             'application/x-www-form-urlencoded'
         ) {
 
-            return $_POST ?? [];
+            return $post ?? [];
         }
 
         // =========================================
@@ -295,7 +348,7 @@ class Request
             )
         ) {
 
-            return $_POST ?? [];
+            return $post ?? [];
         }
 
         // =========================================
@@ -316,15 +369,25 @@ class Request
     // =========================================
     // HEADER PARSER
     // =========================================
-    protected function parseHeaders(): array
-    {
+    protected function parseHeaders(
+        array $server
+    ): array {
         $headers = [];
 
-        foreach ($_SERVER as $key => $value) {
+        foreach ($server as $key => $value) {
             if (str_starts_with($key, 'HTTP_')) {
                 $name = strtolower(str_replace('_', '-', substr($key, 5)));
                 $headers[$name] = $value;
             }
+        }
+
+        // Nginx / Apache may hide Authorization in REDIRECT_*
+        if (!isset($headers['authorization']) && isset($server['REDIRECT_HTTP_AUTHORIZATION'])) {
+            $headers['authorization'] = $server['REDIRECT_HTTP_AUTHORIZATION'];
+        }
+
+        if (isset($server['CONTENT_TYPE'])) {
+            $headers['content-type'] = $server['CONTENT_TYPE'];
         }
 
         return $headers;
