@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Middlewares;
 
+use App\Core\Application;
 use App\Http\Request;
 use App\Contracts\SessionInterface;
 
 class GuestMiddleware
 {
     public function __construct(
+        protected Application $app,
         protected SessionInterface $session
     ) {}
 
@@ -22,7 +24,11 @@ class GuestMiddleware
         if ($this->session->validate()) {
             
             $role = $request->user()['role'] ?? 'customer';
-            $path = config("auth.{$role}.dashboard");
+            $path = $this->app
+                ->config()
+                ->get(
+                    "auth.{$role}.dashboard"
+                );
 
             $this->session->redirect($path);
         }

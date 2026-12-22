@@ -1,4 +1,4 @@
-# PHP Framework
+# Charis Framework
 
 Charis is a lightweight PHP framework built from scratch, inspired by the architectural ideas behind modern frameworks such as Laravel.
 
@@ -19,14 +19,12 @@ It has been used as the foundation for multiple web applications, including e-co
 * Configuration system
 * Service providers
 * Authentication using sessions and JWT
-* Role-based access control
 * Session drivers
 * Cache drivers for APCu, filesystem, and Redis
 * Events and listeners
 * Queues and workers
 * CLI commands
 * Exception handling
-* Route model binding
 * Named routes and URL generation
 
 ## Architecture
@@ -123,18 +121,17 @@ The framework is designed around a few principles:
 * **PHP 8+**
 * **MySQL / SQL**
 * **Composer**
+* **Docker**
 * **Redis**
 * **APCu**
-
-External services such as payment gateways, cloud storage, email, and push notifications are integrated at the application level rather than being core framework responsibilities.
 
 ## Installation
 
 Clone the repository:
 
 ```bash
-git clone https://github.com/D-exceptional/framework.git
-cd framework
+git clone https://github.com/D-exceptional/charis.git
+cd charis
 ```
 
 Install the PHP dependencies:
@@ -145,7 +142,7 @@ composer install
 
 The framework is primarily intended to be used as the foundation for an application rather than as a standalone end-user application.
 
-## Why I Built This
+## Why I Built Charis
 
 I built this framework to understand what happens underneath modern PHP frameworks and to gain deeper control over the architecture of the applications I build.
 

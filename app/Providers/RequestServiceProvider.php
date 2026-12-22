@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Core\Container;
 use App\Core\Kernel;
 use App\Core\View;
 use App\Http\Request;
@@ -32,12 +31,12 @@ class RequestServiceProvider extends ServiceProvider
                 }
             );
 
-        // Alias, so $container->get('request') still work
+        // Alias, so $this->container()->get('request') still work
         $this->container()
             ->singleton(
                 'request', 
-                function (Container $container) {
-                    return $container->get(Request::class);
+                function () {
+                    return $this->container()->get(Request::class);
                 }
             );
 
@@ -50,8 +49,8 @@ class RequestServiceProvider extends ServiceProvider
         $this->container()
             ->bind(
                 Response::class,
-                fn (Container $container) => new Response(
-                    $container->get(View::class)
+                fn () => new Response(
+                    $this->container()->get(View::class)
                 )
             );
 
