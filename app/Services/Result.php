@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Core;
+namespace App\Services;
 
 final class Result
 {
@@ -45,6 +45,16 @@ final class Result
             null,
             $error
         );
+    }
+
+    /*
+    * Helpers to access the properties of the Result object.
+    */
+    public function add(
+        string $key, 
+        mixed $value
+    ): void {
+        $this->data[$key] = $value;
     }
 
     public function ok(): bool
