@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Notification;
 
+use App\Core\Application;
+use App\Core\LogManager;
 use App\Models\Push;
 
 /**
@@ -22,10 +24,15 @@ class PushManager
     private string $projectId;
 
     public function __construct(
+        protected Application $app,
+        protected LogManager $logger,
         protected Push $pushModel
     ) {
-        $this->cacheFile      = config('app.base_path', '') . '/storage/fcm-token-cache.json';
-        $this->firebaseConfig = config('firebase');
+        $this->firebaseConfig = $this->app
+            ->config()
+            ->get('firebase');
+            
+        $this->cacheFile      = $this->firebaseConfig['token_cache'];
         $this->projectId      = $this->firebaseConfig['project_id']
             ?? throw new \RuntimeException(
                 'Firebase project ID is not configured.'
@@ -139,7 +146,7 @@ class PushManager
     ): void {
 
         $accessToken = $this->getAccessToken();
-        $tokens      = $this->pushModel->getTokens($target, $userId);
+        $tokens      = $this->pushModel->getTokenIds($target, $userId);
 
         if (empty($tokens)) {
             throw new \RuntimeException('No tokens supplied for push notifications.');
@@ -161,9 +168,9 @@ class PushManager
                         'body'  => $body
                     ],
                     'data' => array_merge([
-                        'click_action' => $data['url'] ?? 'https://yoursite.com',
+                        'click_action' => $data['url'] ?? '/',
                         'type'         => $data['type'] ?? 'general',
-                        'icon'         => 'https://yoursite.com/assets/img/logo-192.png'
+                        'icon'         => '/assets/img/logo-192.png'
                     ], $data)
                 ]
             ];
@@ -203,49 +210,14 @@ class PushManager
                     $this->pushModel->deactivateToken($token);
                 }
 
-                $this->writeLog(
-                    "Push error [{$response['error']['status']}] for token " .
-                    substr(hash('sha256', $token), 0, 12) .
-                    ": " . ($response['error']['message'] ?? 'Unknown error')
-                );
+                $this->logger
+                    ->channel('push')
+                    ->error("Push error [{$response['error']['status']}] for token " . substr(hash('sha256', $token), 0, 12), [
+                        'error' => ($response['error']['message'] ?? 'Unknown error')
+                    ]);
             }
 
             usleep(100000); // gentle send delay
-        }
-    }
-
-    // =====================================================
-    // LOG PUSH ERRORS
-    // ===================================================== 
-    private function writeLog(
-        mixed $data
-    ): void {
-
-        $timestamp = date('Y-m-d H:i:s');
-
-        $message = is_array($data)
-            ? json_encode($data, JSON_PRETTY_PRINT)
-            : (string) $data;
-
-        $logFile = dirname(__DIR__, 2)
-            . '/storage/logs/push.log';
-
-        $directory = dirname($logFile);
-
-        if (!is_dir($directory)) {
-            mkdir($directory, 0777, true);
-        }
-
-        $result = file_put_contents(
-            $logFile,
-            "[{$timestamp}] {$message}" . PHP_EOL,
-            FILE_APPEND | LOCK_EX
-        );
-
-        if ($result === false) {
-            throw new \RuntimeException(
-                "Unable to write push notification log: {$logFile}"
-            );
         }
     }
 }

@@ -29,7 +29,8 @@ if (!function_exists('container')) {
 
     function container(): Container
     {
-        return app()->container();
+        return app()
+            ->container();
     }
 }
 
@@ -46,7 +47,6 @@ if (!function_exists('config')) {
     ): mixed {
 
         return app()
-            ->container()
             ->get(Config::class)
             ->get($key, $default);
     }
@@ -68,7 +68,6 @@ if (!function_exists('route')) {
     ): string {
 
         return app()
-            ->container()
             ->get(UrlGenerator::class)
             ->route(
                 $name,
