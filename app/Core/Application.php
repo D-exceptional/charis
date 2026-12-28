@@ -37,7 +37,7 @@ class Application
     protected bool $booted = false;
 
     /**
-     * Boot controller for service providers.
+     * Boot for controller service providers.
      */
     protected bool $bootProviders = true;
 
@@ -82,6 +82,12 @@ class Application
         $this->container->instance(LogManager::class, $this->logger);
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | Aliases
+    |--------------------------------------------------------------------------
+    */
+
     /**
      * Get the application instance.
      */
@@ -106,6 +112,12 @@ class Application
         return $this->config;
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | Container Aliases
+    |--------------------------------------------------------------------------
+    */
+
     /**
      * Get resource from the container.
      */
@@ -115,6 +127,54 @@ class Application
 
         return $this->container
             ->get($resource);
+    }
+
+    /**
+     * Make resource from the container.
+     */
+    public function make(
+        string|callable $resource,
+        array $parameters = []
+    ): mixed {
+
+        return $this->container
+            ->make($resource, $parameters);
+    }
+
+    /**
+     * Bind resource from the container.
+     */
+    public function bind(
+        string $resource,
+        string|callable|null $concrete = null
+    ): mixed {
+
+        return $this->container
+            ->bind($resource, $concrete);
+    }
+
+    /**
+     * Make a singleton from the container.
+     */
+    public function singleton(
+        string $resource,
+        string|callable|null $concrete = null
+    ): mixed {
+
+        return $this->container
+            ->singleton($resource, $concrete);
+    }
+
+    /**
+     * Call a resource from the container.
+     */
+    public function call(
+        callable|array $callback,
+        array $parameters = []
+    ): mixed {
+
+        return $this->container
+            ->call($callback, $parameters);
     }
 
     /**
@@ -134,7 +194,7 @@ class Application
     public function setRequest(
         Request $request
     ): void {
-        
+
         $this->request = $request;
         $this->container->instance(Request::class, $request);
     }
@@ -155,12 +215,15 @@ class Application
     /**
      * Build base paths for the application resources.
      */
-    public function basePath(
+    private function buildPath(
         string $path = ''
     ): string {
 
-        return $this->basePath . 
-            ($path ? '/' . ltrim($path, '/') : '');
+        $base = rtrim($this->basePath, '/\\');
+
+        return $path
+            ? $base . '/' . ltrim($path, '/\\')
+            : $base;
     }
 
     /*
@@ -171,7 +234,7 @@ class Application
 
     protected function loadEnvironment(): void
     {
-        $env = $this->basePath('/.env');
+        $env = $this->buildPath('/.env');
 
         if (!file_exists($env)) {
             // You can throw an exception here instead because the .env is required for the app to run
@@ -193,7 +256,7 @@ class Application
 
         $this->config
             ->load(
-                $this->basePath('/config')
+                $this->buildPath('/config')
             );
 
         $this->container->instance(Config::class, $this->config);
@@ -309,7 +372,7 @@ class Application
     }
 
     /**
-     * Run the application (without response processing).
+     * Run the application (with response processing).
      * 
      * This method should ideally be used in the kernel because it runs the application
      * and sends the response to the kernel to process further or send to the client.

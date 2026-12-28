@@ -6,26 +6,24 @@ namespace App\Providers;
 
 use App\Events\EventDispatcher;
 
-class EventServiceProvider
+class EventServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->container()
-            ->singleton(
-                EventDispatcher::class,
-                fn () => new EventDispatcher(
-                    $this->app
-                )
-            );
+        $app = $this->app;
+
+        $app->singleton(
+            EventDispatcher::class,
+            fn () => new EventDispatcher( $app )
+        );
     }
 
     public function boot(): void
     {
-        $dispatcher = $this->container()
-            ->get(EventDispatcher::class);
+        $app = $this->app;
 
-        $events = $this->config()
-            ->get('events', []);
+        $dispatcher = $app->get(EventDispatcher::class);
+        $events     = $app->config()->get('events');
 
         foreach ($events as $event => $listeners) {
 

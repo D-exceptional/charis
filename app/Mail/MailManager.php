@@ -7,7 +7,7 @@ namespace App\Mail;
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
-use App\Core\Application;
+use App\Core\Config;
 use App\Core\LogManager;
 use App\Models\Mail;
 
@@ -16,13 +16,11 @@ class MailManager
     protected array $smtpConfig = [];
 
     public function __construct(
-        protected Application $app,
+        protected Config $config,
         protected LogManager $logger,
         protected Mail $mailModel,
     ) {
-        $this->smtpConfig = $this->app
-            ->config()
-            ->get('mail');
+        $this->smtpConfig = $this->config->get('mail');
 
         date_default_timezone_set('Africa/Lagos');
     }
