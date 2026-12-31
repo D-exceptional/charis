@@ -8,15 +8,18 @@ importScripts(
   "https://www.gstatic.com/firebasejs/12.7.0/firebase-messaging-compat.js"
 );
 
+// ----- Import Config ----- //
+import { firebaseConfig } from "./assets/js/shared/config/index.js";
+
 // ----------------------------------------------------
 // Initialize Firebase App
 // ----------------------------------------------------
 firebase.initializeApp({
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  messagingSenderId: "",
-  appId: "",
+  apiKey: firebaseConfig.apiKey,
+  authDomain: firebaseConfig.authDomain,
+  projectId: firebaseConfig.projectId,
+  messagingSenderId: firebaseConfig.messagingSenderId,
+  appId: firebaseConfig.appId,
 });
 
 // ----------------------------------------------------

@@ -27,6 +27,12 @@ class CloudinaryManager
     // =========================================
     public function initialize(): void
     {
+        if (!class_exists(\Cloudinary\Cloudinary::class)) {
+            throw new RuntimeException(
+                'Cloudinary is not installed. Run: composer require cloudinary/cloudinary_php'
+            );
+        }
+
         $this->isLocal =
             in_array(
                 $_SERVER['SERVER_NAME'] ?? 'localhost',

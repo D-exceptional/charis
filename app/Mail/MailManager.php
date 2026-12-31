@@ -20,6 +20,12 @@ class MailManager
         protected LogManager $logger,
         protected Mail $mailModel,
     ) {
+        if (!class_exists(\PHPMailer\PHPMailer\PHPMailer::class)) {
+            throw new RuntimeException(
+                'PHPMailer is not installed. Run: composer require phpmailer/phpmailer'
+            );
+        }
+
         $this->smtpConfig = $this->config->get('mail');
 
         date_default_timezone_set('Africa/Lagos');

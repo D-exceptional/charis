@@ -3,14 +3,17 @@ import {
   initializeApp,
   getApps,
   getApp,
+// @ts-ignore
 } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
+  // @ts-ignore
   import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-analytics.js";
 
 // ----- Messaging ----- //
+// @ts-ignore
 import { getMessaging } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-messaging.js";
 
-// ----- Import Configs ----- //
-import { firebaseConfig } from "../../../assets/js/core/index.js";
+// ----- Core Imports ----- //
+import { firebaseConfig } from "../../shared/config/index.js";
 
 // ----- Initialize Firebase Only Once ----- //
 export function initFirebase() {

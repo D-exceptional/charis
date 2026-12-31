@@ -1,7 +1,6 @@
-// ----------------------------------------------------
-// Import UI Alerts
-// ----------------------------------------------------
+// ----- Core Imports ----- //
 import { displayMessage } from "../ui/index.js";
+import { $ } from "../core/dom/index.js";
 
 // ---------------------------------------------------------------
 // Form Input Validation
@@ -16,12 +15,16 @@ import { displayMessage } from "../ui/index.js";
  * @returns {string|boolean} Cleaned string or false if invalid
  */
 export function validateInput(elem) {
-  const $el = $(elem);
-  let content = $el.val() || "";
+  const el = typeof elem === "string" ? $(elem) : elem;
+  let content = el instanceof HTMLInputElement ? el.value : "";
   let cleaned = content; // don't trim yet to preserve spaces while typing
 
   // Auto-detect validation tag
-  let tag = $el.data("type") || $el.attr("name") || $el.attr("type") || "text";
+  let tag =
+    el?.getAttribute("data-type") ||
+    el?.getAttribute("name") ||
+    el?.getAttribute("type") ||
+    "text";
 
   tag = tag.toLowerCase();
 
@@ -94,7 +97,13 @@ export function validateInput(elem) {
   }
 
   // Update visible field (preserve cursor position properly)
-  $el.val(cleaned);
+  if (el) {
+    if (el instanceof HTMLInputElement) {
+      el.value = cleaned;
+    } else {
+      el.textContent = cleaned;
+    }
+  }
 
   // Final cleanup value (for returning or final validation)
   const finalValue = cleaned.trim();

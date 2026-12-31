@@ -1,72 +1,49 @@
-// ----------------------------------------------------
-// Import UI Alerts
-// ----------------------------------------------------
+// @ts-check
+
+// ----- Core Imports ----- //
+import { cloudinaryConfig } from "../config/index.js";
+import { fileValidationRules } from "../config/index.js";
 import { displayMessage } from "../ui/index.js";
-// ----------------------------------------------------
-// Import Config & Cloudinary Name
-// ----------------------------------------------------
-import {
-  CLOUDINARY_NAME,
-  SUPPORTED_IMAGE_EXTENSTIONS,
-  MAX_IMAGE_SIZE_MB,
-  SUPPORTED_VIDEO_EXTENSTIONS,
-  MAX_VIDEO_SIZE_MB,
-  SUPPORTED_DOCUMENT_EXTENSTIONS,
-  MAX_DOCUMENT_SIZE_MB,
-  SUPPORTED_IMAGE_MIMES,
-  SUPPORTED_VIDEO_MIMES,
-  SUPPORTED_DOCUMENT_MIMES,
-} from "../core/index.js";
 
-// ---------------------------------------------------------------
-// Preview Files Before Upload
-// ---------------------------------------------------------------
-const FILE_VALIDATION_RULES = {
-  image: {
-    label: "Image",
-    required: true,
-    preview: false, // Set to true to enable auto preview
-    previewType: "image",
-    extensions: SUPPORTED_IMAGE_EXTENSTIONS,
-    mimes: SUPPORTED_IMAGE_MIMES,
-    maxSizeMB: MAX_IMAGE_SIZE_MB,
-    message: "Select a valid image file (JPG, JPEG, PNG)",
-    cloudinary: {
-      resource_type: "image",
-      folder: "uploads/images",
-    },
-  },
+/**
+ * @typedef {Object} FileValidationRule
+ * @property {boolean} preview
+ * @property {"image" | "video" | "document"} previewType
+ * @property {boolean} required
+ * @property {string} label
+ * @property {string} message
+ * @property {string[]} extensions
+ * @property {string[]} mimes
+ * @property {number} maxSizeMB
+ * @property {unknown} cloudinary
+ */
 
-  video: {
-    label: "Video",
-    required: false,
-    preview: false, // Set to true to enable auto preview
-    previewType: "video",
-    extensions: SUPPORTED_VIDEO_EXTENSTIONS,
-    mimes: SUPPORTED_VIDEO_MIMES,
-    maxSizeMB: MAX_VIDEO_SIZE_MB,
-    message: "Select a valid video file (MP4, MOV, AVI, MKV)",
-    cloudinary: {
-      resource_type: "video",
-      folder: "uploads/videos",
-    },
-  },
+/**
+ * @typedef {Object} PreviewFileSuccess
+ * @property {true} ok
+ * @property {string} message
+ * @property {"success"} type
+ * @property {File} file
+ * @property {unknown} cloudinary
+ */
 
-  document: {
-    label: "Document",
-    required: true,
-    preview: false,
-    extensions: SUPPORTED_DOCUMENT_EXTENSTIONS,
-    mimes: SUPPORTED_DOCUMENT_MIMES,
-    maxSizeMB: MAX_DOCUMENT_SIZE_MB,
-    message: "Select a valid document (PDF, DOCX)",
-    cloudinary: {
-      resource_type: "raw",
-      folder: "uploads/documents",
-    },
-  },
-};
+/**
+ * @typedef {Object} PreviewFileFailure
+ * @property {false} ok
+ * @property {string} message
+ * @property {"warning" | "info"} type
+ */
 
+/**
+ * @typedef {PreviewFileSuccess | PreviewFileFailure} PreviewFileResult
+ */
+
+/**
+ * @param {File} file
+ * @param {Pick<FileValidationRule, "preview" | "previewType">} rule
+ * @param {HTMLElement | null} container
+ * @returns {void}
+ */
 function renderPreview(file, rule, container) {
   if (!rule.preview || !container) return;
 
@@ -91,12 +68,25 @@ function renderPreview(file, rule, container) {
   }
 }
 
+/**
+ * @param {HTMLInputElement} input
+ * @param {keyof typeof fileValidationRules} [ruleKey]
+ * @param {HTMLElement | null} [previewContainer]
+ */
 export function previewFile(input, ruleKey = "image", previewContainer = null) {
-  const rule = FILE_VALIDATION_RULES[ruleKey];
+  const rule = fileValidationRules[ruleKey];
 
   if (!rule) {
     return { ok: false, message: "Invalid file rule", type: "warning" };
   }
+
+  const previewConfig = {
+    preview: rule.preview,
+    previewType:
+      "previewType" in rule
+        ? /** @type {FileValidationRule["previewType"]} */ (rule.previewType)
+        : "image",
+  };
 
   if (!input.files || !input.files[0]) {
     if (rule.required) {
@@ -111,7 +101,7 @@ export function previewFile(input, ruleKey = "image", previewContainer = null) {
   }
 
   const file = input.files[0];
-  const extension = file.name.split(".").pop().toLowerCase();
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
   const mimeType = file.type;
   const sizeInMB = file.size / (1024 * 1024);
 
@@ -130,22 +120,38 @@ export function previewFile(input, ruleKey = "image", previewContainer = null) {
   }
 
   // 🔥 Auto preview
-  renderPreview(file, rule, previewContainer);
+  renderPreview(file, previewConfig, previewContainer);
 
   return {
     ok: true,
     message: `${rule.label} supported (${sizeInMB.toFixed(2)} MB)`,
     type: "success",
     file,
-    cloudinary: rule.cloudinary, 
+    cloudinary: rule.cloudinary,
   };
 }
 
 // ---------------------------------------------------------------
 // Upload File To Cloudinary
 // ------------------------------------------------------------------
-export function uploadToCloudinary(file, folderName) {
 
+/**
+ * @typedef {{ [key: string]: string }} CloudinaryUploadPresets
+ */
+
+/**
+ * @typedef {Object} CloudinaryUploadResponse
+ * @property {string} secure_url
+ * @property {{ message: string } | undefined} [error]
+ */
+
+/**
+ * @param {File} file
+ * @param {string} folderName
+ * @returns {Promise<string>}
+ */
+export function uploadToCloudinary(file, folderName) {
+  /** @type {CloudinaryUploadPresets} */
   const uploadPresets = {
     // Define your presets here
     // For example,
@@ -154,13 +160,16 @@ export function uploadToCloudinary(file, folderName) {
 
   const preset = uploadPresets[folderName];
   if (!preset) {
-      displayMessage(`No upload preset found for this folder: ${folderName}`, "warning");
+    displayMessage(
+      `No upload preset found for this folder: ${folderName}`,
+      "warning",
+    );
     return Promise.reject(
       `No upload preset found for this folder: ${folderName}`,
     );
   }
 
-  const url = `https://api.cloudinary.com/v1_1/${CLOUDINARY_NAME}/upload`;
+  const url = `https://api.cloudinary.com/v1_1/${cloudinaryConfig.name}/upload`;
   const formData = new FormData();
   formData.append("upload_preset", preset);
   formData.append("file", file);
@@ -175,7 +184,7 @@ export function uploadToCloudinary(file, folderName) {
       return data.secure_url;
     })
     .catch((err) => {
-        displayMessage(`Upload error occured: ${err}`, "warning");
+      displayMessage(`Upload error occured: ${err}`, "warning");
       throw err;
     });
 }

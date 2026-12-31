@@ -1,0 +1,36 @@
+{
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "checkJs": true,
+        "strict": true,
+        "ignoreDeprecations": "6.0",
+        // "baseUrl": ".",
+        "paths": {
+            "@config/*": [
+                "./public/assets/js/shared/config/*"
+            ],
+            "@core/*": [
+                "./public/assets/js/shared/core/*"
+            ],
+            "@push/*": [
+                "./public/assets/js/shared/push/*"
+            ],
+            "@storage/*": [
+                "./public/assets/js/shared/storage/*"
+            ],
+            "@ui/*": [
+                "./public/assets/js/shared/ui/*"
+            ],
+            "@utils/*": [
+                "./public/assets/js/shared/utils/*"
+            ],
+        }
+    },
+    "include": [
+        "public/assets/js/**/*",
+        "public/worker.js",
+        "public/service-worker.js"
+    ]
+}

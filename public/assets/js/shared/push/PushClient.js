@@ -1,3 +1,5 @@
+// @ts-check
+
 // -----------------------------------------------------
 // PushClient.js (Hardened, Multi-device Safe)
 // -----------------------------------------------------
@@ -10,33 +12,37 @@ import {
   getToken,
   deleteToken,
   onMessage,
+// @ts-ignore
 } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-messaging.js";
 
-// ----- Core Config ----- //
-import { firebaseConfig } from "../core/index.js";
-import { makeRequest } from "../core/index.js";
-
-// ----- UI Alerts ----- //
+// ----- Core Imports ----- //
+import { firebaseConfig } from "../config/index.js";
+import { PushToken, DeviceToken } from "../storage/index.js";
+import { api } from "../core/http/index.js";
+import { $ } from "../core/dom/index.js";
 import { displayMessage } from "../ui/index.js";
+import { HttpResponse } from "../core/http/response.js";
 
 export default class PushClient {
   static messaging = null;
+  /** @type {ServiceWorkerRegistration|null} */
   static swRegistration = null;
   static initialized = false;
 
   static enabled = false;
+  /** @type {ReturnType<typeof setInterval>|null} */
   static permissionWatcher = null;
 
   // ----- Persist Token Across Reloads ----- //
   static get lastToken() {
-    return localStorage.getItem("__push_token");
+    return PushToken.get();
   }
 
   static set lastToken(token) {
     if (token) {
-      localStorage.setItem("__push_token", token);
+      PushToken.save(token);
     } else {
-      localStorage.removeItem("__push_token");
+      PushToken.clear();
     }
   }
 
@@ -77,10 +83,10 @@ export default class PushClient {
     PHASE 2: DEVICE IDENTIFIER
   ===================================================== */
   static getDeviceId() {
-    let id = localStorage.getItem("push_device_id");
+    let id = DeviceToken.get();
     if (!id) {
       id = crypto.randomUUID();
-      localStorage.setItem("push_device_id", id);
+      DeviceToken.save(id);
     }
     return id;
   }
@@ -94,7 +100,7 @@ export default class PushClient {
     if (Notification.permission === "denied") {
       displayMessage(
         "Notifications are blocked in browser settings. Enable them manually to continue.",
-        "warning"
+        "warning",
       );
       return;
     }
@@ -136,10 +142,10 @@ export default class PushClient {
       "user/subscribe",
       "POST",
       { token, device_id: this.getDeviceId() },
-      silent
+      silent,
     );
 
-    if (result && result.status === 200) {
+    if (result?.isSuccessful()) {
       this.lastToken = token;
       this.enabled = true;
       this.toggleButton($(".notification-bell"));
@@ -208,7 +214,7 @@ export default class PushClient {
       "user/unsubscribe",
       "DELETE",
       { token, device_id: this.getDeviceId() },
-      true
+      true,
     );
 
     try {
@@ -224,27 +230,31 @@ export default class PushClient {
   /* =====================================================
     PHASE 7: NETWORK REQUEST HELPER
   ===================================================== */
+  /**
+   * Returns the API response or null after a failed API call.
+   * @param {string} endpoint
+   * @param {string} [method]
+   * @param {any} [payload]
+   * @param {boolean} silent
+   * @returns {Promise<HttpResponse|null>}
+   */
   static async request(endpoint, method = "GET", payload = {}, silent = true) {
     try {
-      const result = await makeRequest(
-        endpoint,
-        method,
-        payload
-      );
+      const result = await api.request(endpoint, method, payload);
 
-      if (!silent && result?.message) {
+      if (!silent && result.message) {
         displayMessage(
           result.message,
-          result.status === 200 ? "success" : "info"
+          result.status === 200 ? "success" : "info",
         );
       }
 
-      return true;
+      return result;
     } catch (_) {
       if (!silent) {
         displayMessage("Network error occurred", "warning");
       }
-      return false;
+      return null;
     }
   }
 
@@ -276,14 +286,18 @@ export default class PushClient {
   /* =====================================================
     UI HELPER
   ===================================================== */
-  static toggleButton(buttonEl) {
-    if (!buttonEl) return;
 
-    $(buttonEl).html(`
+  /**
+   * @param {HTMLElement | null} button
+   */
+  static toggleButton(button) {
+    if (!button) return;
+
+    button.textContent = `
       <i class="fa fa-bell ${
         this.enabled ? "bell-active" : "bell-inactive"
       }" aria-hidden="true"></i>
-    `);
+    `;
   }
 }
 
