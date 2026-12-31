@@ -29,8 +29,8 @@
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
         ],
         "post-create-project-cmd": [
-            "@php charis key:generate",
-            "@php charis jwt:secret"
+            "@php glide key:generate",
+            "@php glide jwt:secret"
         ]
     },
     "config": {

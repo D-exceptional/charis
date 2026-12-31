@@ -18,7 +18,7 @@ class Crypter
 
         if (!$key) {
             throw new RuntimeException(
-                'APP_KEY is not set. Run: php charis key:generate'
+                'APP_KEY is not set. Run: php glide key:generate'
             );
         }
 

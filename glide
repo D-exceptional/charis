@@ -219,7 +219,7 @@ function printHelp(?string $command): void
         fwrite(STDERR, "Unknown command: {$command}\n\n");
     }
 
-    echo "Charis CLI\n\n";
+    echo "Glide — Charis command line\n\n";
     echo "Available commands:\n";
     echo "  key:generate [--force]    Generate a new APP_KEY in .env\n";
     echo "  jwt:secret [--force]      Generate a new JWT_SECRET in .env\n";
