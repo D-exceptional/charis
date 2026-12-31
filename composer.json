@@ -16,27 +16,29 @@
         "phpmailer/phpmailer": "^6.11"
     },
     "suggest": {
+        "predis/predis": "Required for Redis cache and queue drivers (^2.2)",
         "cloudinary/cloudinary_php": "Required for Cloudinary media management (^3.1)"
     },
     "autoload": {
         "psr-4": {
             "App\\": "app/"
-        },
-        "files": [
-            "helpers.php"
-        ]
+        }
     },
     "scripts": {
         "post-root-package-install": [
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
         ],
         "post-create-project-cmd": [
-            "@php charis key:generate"
+            "@php charis key:generate",
+            "@php charis jwt:secret"
         ]
     },
     "config": {
         "optimize-autoloader": true
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "require-dev": {
+        "predis/predis": "^3.9"
+    }
 }

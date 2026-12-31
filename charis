@@ -1,14 +1,46 @@
 #!/usr/bin/env php
 <?php
 
+use App\Core\LogManager;
+use App\Routing\Router;
+use App\Queue\QueueWorker;
+
 $command = $argv[1] ?? null;
+$force = in_array('--force', $argv);
 
 match ($command) {
-    'key:generate' => generateKey(in_array('--force', $argv)),
-    default => printHelp($command),
+    'key:generate' => generateSecret('APP_KEY', 'base64:' . base64_encode(random_bytes(32)), $force, 'Application key'),
+    'jwt:secret'   => generateSecret('JWT_SECRET', base64_encode(random_bytes(64)), $force, 'JWT secret'),
+    'serve'        => serve($argv),
+    'route:clear'  => clearRouteCache(),
+    'route:cache'  => cacheRoutes(),
+    'queue:work'   => workQueue($argv),
+    default        => printHelp($command),
 };
 
-function generateKey(bool $force): void
+function generateSecret(string $name, string $value, bool $force, string $label): void
+{
+    $envPath = ensureEnvFile();
+    $env = file_get_contents($envPath);
+
+    if (preg_match('/^' . $name . '=(.+)$/m', $env, $matches) && trim($matches[1]) !== '' && !$force) {
+        fwrite(STDERR, "{$name} already exists. Use --force to replace it.\n");
+        fwrite(STDERR, "Warning: replacing it will invalidate existing tokens and encrypted data.\n");
+        exit(1);
+    }
+
+    if (preg_match('/^' . $name . '=.*$/m', $env)) {
+        $env = preg_replace('/^' . $name . '=.*$/m', $name . '=' . $value, $env);
+    } else {
+        $env = rtrim($env) . "\n{$name}={$value}\n";
+    }
+
+    file_put_contents($envPath, $env);
+
+    echo "{$label} set successfully.\n";
+}
+
+function ensureEnvFile(): string
 {
     $envPath = __DIR__ . '/.env';
     $examplePath = __DIR__ . '/.env.example';
@@ -22,6 +54,7 @@ function generateKey(bool $force): void
                 'APP_NAME=Charis',
                 'APP_ENV=local',
                 'APP_KEY=',
+                'JWT_SECRET=',
                 'APP_DEBUG=true',
                 'APP_URL=http://localhost:8000',
                 '',
@@ -30,25 +63,154 @@ function generateKey(bool $force): void
         }
     }
 
-    $env = file_get_contents($envPath);
+    return $envPath;
+}
 
-    if (preg_match('/^APP_KEY=(.+)$/m', $env, $matches) && trim($matches[1]) !== '' && !$force) {
-        fwrite(STDERR, "APP_KEY already exists. Use --force to replace it.\n");
-        fwrite(STDERR, "Warning: replacing it will invalidate encrypted data and sessions.\n");
+function serve(array $argv): void
+{
+    $host = '127.0.0.1';
+    $port = '8000';
+
+    foreach ($argv as $arg) {
+        if (str_starts_with($arg, '--host=')) {
+            $host = substr($arg, 7);
+        }
+        if (str_starts_with($arg, '--port=')) {
+            $port = substr($arg, 7);
+        }
+    }
+
+    $public = __DIR__ . '/public';
+
+    if (!is_dir($public)) {
+        fwrite(STDERR, "public directory not found.\n");
         exit(1);
     }
 
-    $key = 'base64:' . base64_encode(random_bytes(32));
+    echo "Charis development server started: http://{$host}:{$port}\n";
+    echo "Press Ctrl+C to stop.\n\n";
 
-    if (preg_match('/^APP_KEY=.*$/m', $env)) {
-        $env = preg_replace('/^APP_KEY=.*$/m', 'APP_KEY=' . $key, $env);
+    passthru(
+        escapeshellarg(PHP_BINARY) . ' -S ' .
+        escapeshellarg("{$host}:{$port}") . ' -t ' .
+        escapeshellarg($public)
+    );
+}
+
+function clearRouteCache(): void
+{
+    $cacheFile = __DIR__ . '/storage/framework/cache/route/routes.php';
+
+    if (file_exists($cacheFile)) {
+        unlink($cacheFile);
+        echo "Route cache cleared.\n";
     } else {
-        $env = rtrim($env) . "\nAPP_KEY={$key}\n";
+        echo "No route cache found.\n";
+    }
+}
+
+function cacheRoutes(): void
+{
+    $app = require __DIR__ . '/bootstrap/console.php';
+
+    $logger = $app->get(LogManager::class);
+    $router = $app->get(Router::class);
+
+    $routeConfig = $app->config()->get('router') ?? [];
+
+    if (($routeConfig['cache'] ?? false) === false) {
+        $logger->channel('router')
+            ->error('Route caching disabled in the configuration', [
+                'fix' => 'Go to `/config/router.php`, set cache to `true` and try again.',
+            ]);
+
+        fwrite(STDERR, "Route caching is disabled in config/router.php. Set 'cache' to true and try again.\n");
+        exit(1);
     }
 
-    file_put_contents($envPath, $env);
+    $routeCollections = $routeConfig['collections'] ?? ['api', 'web'];
+    $totalCollections = 0;
 
-    echo "Application key set successfully.\n";
+    foreach ($routeCollections as $collection) {
+        $file = __DIR__ . "/routes/{$collection}.php";
+
+        if (!file_exists($file)) {
+            $logger->channel('router')
+                ->info('Route file missing for cache operation', [
+                    'file' => $file,
+                    'fix' => "Go to `/routes` and check if `{$collection}.php` exists.",
+                ]);
+
+            echo "Skipping missing route file: {$collection}.php\n";
+            continue;
+        }
+
+        $router->loadCollection($collection, $file);
+        $totalCollections++;
+    }
+
+    $cacheRoutes = $router->cacheRoutes();
+
+    $cacheDirectory = __DIR__ . '/storage/framework/cache/route';
+    $cacheFile = $cacheDirectory . '/routes.php';
+
+    if (!is_dir($cacheDirectory)) {
+        mkdir($cacheDirectory, 0775, true);
+    }
+
+    $cacheContents = "<?php\n\nreturn " . var_export($cacheRoutes, true) . ";\n";
+
+    file_put_contents($cacheFile, $cacheContents, LOCK_EX);
+
+    $totalRoutes = 0;
+
+    foreach ($cacheRoutes as $collection => $routeSet) {
+        $static = 0;
+        $dynamic = 0;
+
+        foreach ($routeSet['static'] ?? [] as $methodRoutes) {
+            $static += count($methodRoutes);
+        }
+
+        foreach ($routeSet['dynamic'] ?? [] as $methodRoutes) {
+            foreach ($methodRoutes as $group) {
+                $dynamic += count($group);
+            }
+        }
+
+        $count = $static + $dynamic;
+        $totalRoutes += $count;
+
+        echo sprintf("%-10s : %d routes\n", strtoupper($collection), $count);
+    }
+
+    echo "----------------------------------------\n";
+    echo "Collections : {$totalCollections}\n";
+    echo "Total Routes: {$totalRoutes}\n";
+    echo "----------------------------------------\n";
+    echo "Route cache generated successfully.\n";
+    echo "Cache File : {$cacheFile}\n";
+}
+
+function workQueue(array $argv): void
+{
+    $queue = 'default';
+
+    foreach (array_slice($argv, 2) as $arg) {
+        if (str_starts_with($arg, '--queue=')) {
+            $queue = substr($arg, 8);
+        } elseif (!str_starts_with($arg, '--')) {
+            $queue = $arg;
+        }
+    }
+
+    $app = require __DIR__ . '/bootstrap/console.php';
+
+    $worker = $app->get(QueueWorker::class);
+
+    echo "Queue worker started for [{$queue}] queue. Press Ctrl+C to stop.\n";
+
+    $worker->run($queue);
 }
 
 function printHelp(?string $command): void
@@ -59,5 +221,10 @@ function printHelp(?string $command): void
 
     echo "Charis CLI\n\n";
     echo "Available commands:\n";
-    echo "  key:generate [--force]   Generate a new APP_KEY in .env\n";
+    echo "  key:generate [--force]    Generate a new APP_KEY in .env\n";
+    echo "  jwt:secret [--force]      Generate a new JWT_SECRET in .env\n";
+    echo "  serve [--host=] [--port=] Start the development server\n";
+    echo "  route:clear               Clear the route cache\n";
+    echo "  route:cache               Generate the route cache\n";
+    echo "  queue:work [queue]        Start the queue worker (default: default)\n";
 }
