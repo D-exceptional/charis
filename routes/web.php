@@ -2,12 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Facades\Route;
 use App\Http\Controllers\HomeController;
 
 // -------------------------------------------------
 // HOME ROUTES
 // -------------------------------------------------
-$router->controller(HomeController::class)
-    ->group(function ($router) {
-        $router->get('/', 'home')->name('home');
+Route::controller(HomeController::class)
+    ->group(function () {
+        Route::get('/', 'home')->name('home');
     });
