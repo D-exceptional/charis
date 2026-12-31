@@ -135,3 +135,29 @@ if (!function_exists('asset_versioned')) {
         return $publicUrl;
     }
 }
+
+/**
+ * -----------------------------------------------
+ * Encryt value
+ * -----------------------------------------------
+ */
+if (!function_exists('encrypt')) {
+    function encrypt(
+        string $value
+    ): string {
+        return (new \App\Support\Crypter())->encrypt($value);
+    }
+}
+
+/**
+ * -----------------------------------------------
+ * Decryt value
+ * -----------------------------------------------
+ */
+if (!function_exists('decrypt')) {
+    function decrypt(
+        string $payload
+    ): string {
+        return (new \App\Support\Crypter())->decrypt($payload);
+    }
+}

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
 
-    'name'      => env('APP_NAME', ''),
+    'name'      => env('APP_NAME', 'Charis'),
 
     'env'       => env('APP_ENV', 'development'),
 
@@ -18,7 +18,7 @@ return [
 
         'view_enabled' => env('APP_ENABLE_VIEWS', true),
 
-        'view_path' => env('APP_VIEW_PATH', ''), // Change to /views or the actual folder name where view files are stored 
+        'view_path' => env('APP_VIEW_PATH', 'resources/views'), // Change to /views or the actual folder name where view files are stored 
 
     ],
     

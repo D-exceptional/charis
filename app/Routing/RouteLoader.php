@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Routing;
 
+use App\Core\Application;
+
 class RouteLoader
 {
     public function __construct(

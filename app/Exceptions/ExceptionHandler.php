@@ -233,7 +233,7 @@ class ExceptionHandler
         $base = rtrim($this->basePath, '/\\');
 
         return $path
-            ? $base . '/' . ltrim($path, '/\\')
+            ? $base . '/' . ltrim($path, '/')
             : $base;
     }
 
