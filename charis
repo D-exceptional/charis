@@ -1,0 +1,63 @@
+#!/usr/bin/env php
+<?php
+
+$command = $argv[1] ?? null;
+
+match ($command) {
+    'key:generate' => generateKey(in_array('--force', $argv)),
+    default => printHelp($command),
+};
+
+function generateKey(bool $force): void
+{
+    $envPath = __DIR__ . '/.env';
+    $examplePath = __DIR__ . '/.env.example';
+
+    if (!file_exists($envPath)) {
+        if (file_exists($examplePath)) {
+            copy($examplePath, $envPath);
+            echo ".env created from .env.example.\n";
+        } else {
+            file_put_contents($envPath, implode("\n", [
+                'APP_NAME=Charis',
+                'APP_ENV=local',
+                'APP_KEY=',
+                'APP_DEBUG=true',
+                'APP_URL=http://localhost:8000',
+                '',
+            ]));
+            echo ".env created with default values.\n";
+        }
+    }
+
+    $env = file_get_contents($envPath);
+
+    if (preg_match('/^APP_KEY=(.+)$/m', $env, $matches) && trim($matches[1]) !== '' && !$force) {
+        fwrite(STDERR, "APP_KEY already exists. Use --force to replace it.\n");
+        fwrite(STDERR, "Warning: replacing it will invalidate encrypted data and sessions.\n");
+        exit(1);
+    }
+
+    $key = 'base64:' . base64_encode(random_bytes(32));
+
+    if (preg_match('/^APP_KEY=.*$/m', $env)) {
+        $env = preg_replace('/^APP_KEY=.*$/m', 'APP_KEY=' . $key, $env);
+    } else {
+        $env = rtrim($env) . "\nAPP_KEY={$key}\n";
+    }
+
+    file_put_contents($envPath, $env);
+
+    echo "Application key set successfully.\n";
+}
+
+function printHelp(?string $command): void
+{
+    if ($command !== null) {
+        fwrite(STDERR, "Unknown command: {$command}\n\n");
+    }
+
+    echo "Charis CLI\n\n";
+    echo "Available commands:\n";
+    echo "  key:generate [--force]   Generate a new APP_KEY in .env\n";
+}
