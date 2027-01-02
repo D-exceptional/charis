@@ -13,11 +13,6 @@ return [
             'level' => 'debug'
         ],
 
-        'flutterwave' => [
-            'path' => log_path('/flutterwave.log'),
-            'level' => 'info'
-        ],
-
         'mail' => [
             'path' => log_path('/mail.log'),
             'level' => 'info'
@@ -45,6 +40,11 @@ return [
 
         'router' => [
             'path' => log_path('/router.log'),
+            'level' => 'debug'
+        ],
+
+        'queue' => [
+            'path' => log_path('/queue.log'),
             'level' => 'debug'
         ],
     ],

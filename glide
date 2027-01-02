@@ -210,7 +210,7 @@ function workQueue(array $argv): void
 
     echo "Queue worker started for [{$queue}] queue. Press Ctrl+C to stop.\n";
 
-    $worker->run($queue);
+    $worker->work($queue);
 }
 
 function printHelp(?string $command): void

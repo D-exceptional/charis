@@ -24,6 +24,10 @@ return [
 
         App\Providers\SessionServiceProvider::class,
 
+        App\Providers\DatabaseServiceProvider::class,
+
+        App\Providers\QueueServiceProvider::class,
+
         App\Providers\EventServiceProvider::class,
 
         App\Providers\ViewServiceProvider::class,
