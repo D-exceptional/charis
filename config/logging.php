@@ -13,6 +13,11 @@ return [
             'level' => 'debug'
         ],
 
+        'event' => [
+            'path' => log_path('/event.log'),
+            'level' => 'debug'
+        ],
+
         'mail' => [
             'path' => log_path('/mail.log'),
             'level' => 'info'

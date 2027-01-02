@@ -44,9 +44,9 @@ class EventDispatcher
             $this->listeners[$eventClass] ?? []
             as $listenerClass
         ) {
-            try {
-                $listener = $app->get($listenerClass);
+            $listener = $app->get($listenerClass);
 
+            try {
                 $app->container()
                     ->call(
                         [$listener, 'handle'],
@@ -57,9 +57,10 @@ class EventDispatcher
                 
             } catch (\Throwable $se) {
                 $app->logger()
-                    ->channel('events')
-                    ->error("Listener {$listener} failed for " . $eventClass, [
-                        ['error' => $se->getMessage()]
+                    ->channel('event')
+                    ->error("Listener {$listenerClass} failed for " . $eventClass, [
+                        'error' => $se->getMessage(),
+                        'trace' => $se->getTraceAsString(),
                     ]);
             }
         }
